@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "app/main.py": { "runtime": "python3.13" }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/app/main.py" }]
+}

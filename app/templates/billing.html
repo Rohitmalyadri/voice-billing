@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="app-shell" data-bill-no="{{ bill_no }}" data-shop-name="{{ shop.shop_name }}">
+  <header class="topbar no-print"><div><p class="eyebrow">BILL #{{ bill_no }}</p><h1>{{ shop.shop_name }}</h1><p id="today"></p></div><div class="header-actions"><a href="#settings" class="icon-button" aria-label="Shop settings">⚙</a><form method="post" action="/logout"><button class="icon-button" aria-label="Sign out">↪</button></form></div></header>
+  <section class="voice-panel no-print"><div class="language"><label><input type="radio" name="language" value="te-IN" checked> తెలుగు</label><label><input type="radio" name="language" value="en-IN"> English</label></div><p id="transcript" aria-live="polite">Tap the microphone and say an item, quantity and rate.</p><p id="voice-error" class="error" role="alert"></p></section>
+  <section id="cart" class="cart" aria-live="polite"><div class="empty-state"><span>🎙</span><h2>Your bill is empty</h2><p>Speak an item or add one below.</p></div></section>
+  <button id="add-item" class="secondary no-print">+ Add item manually</button>
+  <section id="settings" class="settings no-print"><h2>Shop settings</h2><form id="settings-form"><label>Shop name<input name="shop_name" value="{{ shop.shop_name }}"></label><label>Address<input name="address" value="{{ shop.address }}"></label><label>Phone<input name="phone" value="{{ shop.phone }}"></label><label>Paper size<select name="paper_size"><option value="a4">A4</option><option value="slip58">58 mm slip</option><option value="slip80">80 mm slip</option></select></label><button class="secondary" type="submit">Save settings</button></form></section>
+  <footer class="action-bar no-print"><div><span>Grand total</span><strong id="grand-total">₹0.00</strong></div><div class="actions"><button id="new-bill" class="secondary">New</button><button id="print" class="secondary">Print</button><button id="download-pdf" class="secondary">PDF</button><button id="mic" class="mic" aria-label="Speak bill item">🎙</button></div></footer>
+</main>
+<script src="/static/app.js"></script>
+{% endblock %}
