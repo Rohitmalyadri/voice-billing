@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import hmac
 import io
+from contextlib import asynccontextmanager
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -18,21 +18,32 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.billing.money import from_paise, to_paise
 from app.config import settings
-from app.db import Bill, engine, get_settings, initialize_database, next_bill_number
+from app.db import (
+    Bill,
+    engine,
+    get_settings,
+    hash_pin,
+    initialize_database,
+    next_bill_number,
+    verify_pin,
+)
 from app.nlp.parser import parse
 
 ROOT = Path(__file__).parent
 templates = Jinja2Templates(directory=str(ROOT / "templates"))
-app = FastAPI(title="Voice Billing")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    initialize_database()
+    yield
+
+
+app = FastAPI(title="Voice Billing", lifespan=lifespan)
 app.add_middleware(
     SessionMiddleware, secret_key=settings.secret_key, https_only=settings.app_env == "production"
 )
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
-
-
-@app.on_event("startup")
-def startup() -> None:
-    initialize_database()
 
 
 def require_login(request: Request) -> None:
@@ -53,8 +64,11 @@ async def login_page(request: Request):
 @app.post("/login")
 async def login(request: Request):
     form = await request.form()
-    pin = str(form.get("pin", ""))
-    if not hmac.compare_digest(pin, settings.app_pin):
+    pin = str(form.get("pin", "")).strip()
+    with Session(engine) as session:
+        shop = get_settings(session)
+        valid = verify_pin(pin, shop.pin_hash, settings.app_pin)
+    if not valid:
         return templates.TemplateResponse(
             request, "login.html", {"error": "Incorrect PIN."}, status_code=401
         )
@@ -78,6 +92,15 @@ async def home(request: Request):
         return templates.TemplateResponse(
             request, "billing.html", {"shop": shop, "bill_no": bill_no}
         )
+
+
+@app.get("/settings", response_class=HTMLResponse)
+async def settings_page(request: Request):
+    if not request.session.get("authenticated"):
+        return RedirectResponse("/login", status_code=303)
+    with Session(engine) as session:
+        shop = get_settings(session)
+        return templates.TemplateResponse(request, "settings.html", {"shop": shop})
 
 
 @app.post("/api/parse")
@@ -113,10 +136,38 @@ async def settings_put(request: Request):
         shop = get_settings(session)
         for key in ("shop_name", "address", "phone", "footer_text", "paper_size"):
             if key in body:
-                setattr(shop, key, str(body[key]).strip())
+                value = str(body[key]).strip()
+                if key == "paper_size" and value not in ("a4", "slip58", "slip80"):
+                    raise HTTPException(422, "Invalid paper size")
+                setattr(shop, key, value)
         session.add(shop)
         session.commit()
     return JSONResponse({"ok": True})
+
+
+@app.post("/api/settings/pin")
+async def change_pin(request: Request):
+    require_login(request)
+    body = await request.json()
+    previous_pin = str(body.get("previous_pin", "")).strip()
+    new_pin = str(body.get("new_pin", "")).strip()
+    confirm_pin = str(body.get("confirm_pin", "")).strip()
+    if not previous_pin or not new_pin or not confirm_pin:
+        raise HTTPException(422, "All PIN fields are required.")
+    if len(new_pin) < 4:
+        raise HTTPException(422, "New PIN must be at least 4 characters.")
+    if new_pin != confirm_pin:
+        raise HTTPException(422, "New PIN and confirmation PIN do not match.")
+    with Session(engine) as session:
+        shop = get_settings(session)
+        if not verify_pin(previous_pin, shop.pin_hash, settings.app_pin):
+            raise HTTPException(400, "Previous PIN is incorrect.")
+        if new_pin == previous_pin:
+            raise HTTPException(422, "New PIN must be different from the previous PIN.")
+        shop.pin_hash = hash_pin(new_pin)
+        session.add(shop)
+        session.commit()
+    return JSONResponse({"ok": True, "message": "PIN updated successfully."})
 
 
 @app.post("/api/bills")

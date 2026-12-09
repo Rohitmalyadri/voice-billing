@@ -3,10 +3,26 @@
 {% block content %}
 <main class="login-shell">
   <section class="login-card">
-    <p class="eyebrow">VOICE BILLING</p><h1>Your shop, ready to bill</h1>
-    <p>Enter the shop PIN to start a new bill.</p>
+    <p class="eyebrow">VOICE BILLING</p>
+    <h1>Your shop, ready to bill</h1>
+    <p class="subtitle">Enter your shop PIN to start billing.</p>
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-    <form method="post" action="/login"><label for="pin">Shop PIN</label><input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" required autofocus><button class="primary" type="submit">Continue</button></form>
+    <form method="post" action="/login" class="stack-form">
+      <label for="pin">
+        <span>Shop PIN</span>
+        <input
+          id="pin"
+          name="pin"
+          type="password"
+          inputmode="numeric"
+          autocomplete="current-password"
+          placeholder="Enter PIN"
+          required
+          autofocus
+        >
+      </label>
+      <button class="primary" type="submit">Continue to Billing</button>
+    </form>
   </section>
 </main>
 {% endblock %}

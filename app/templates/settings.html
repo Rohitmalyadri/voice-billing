@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Settings · Voice Billing{% endblock %}
+{% block content %}
+<main class="app-shell settings-shell">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">SHOP SETTINGS</p>
+      <h1>{{ shop.shop_name or "My Shop" }}</h1>
+      <p class="subtitle">Manage shop details, receipt format, and shop PIN.</p>
+    </div>
+    <div class="header-actions">
+      <a href="/" class="nav-pill" aria-label="Back to billing">← Billing</a>
+      <form method="post" action="/logout">
+        <button class="nav-pill danger-ghost" type="submit" aria-label="Sign out">Sign out</button>
+      </form>
+    </div>
+  </header>
+
+  <section class="panel-card" aria-labelledby="shop-details-heading">
+    <div class="panel-head">
+      <h2 id="shop-details-heading">Shop &amp; Receipt Details</h2>
+      <p>Shown on printed bills and downloaded PDFs.</p>
+    </div>
+    <form id="settings-form" class="stack-form">
+      <label>
+        <span>Shop name</span>
+        <input name="shop_name" value="{{ shop.shop_name }}" placeholder="e.g. Sri Lakshmi Kirana" required>
+      </label>
+      <label>
+        <span>Address</span>
+        <input name="address" value="{{ shop.address }}" placeholder="Street, town, landmark">
+      </label>
+      <div class="form-row">
+        <label>
+          <span>Phone number</span>
+          <input name="phone" type="tel" inputmode="tel" value="{{ shop.phone }}" placeholder="e.g. 9876543210">
+        </label>
+        <label>
+          <span>Paper size</span>
+          <select name="paper_size">
+            <option value="a4" {% if shop.paper_size == "a4" %}selected{% endif %}>A4 Full Page</option>
+            <option value="slip58" {% if shop.paper_size == "slip58" %}selected{% endif %}>58 mm Thermal Slip</option>
+            <option value="slip80" {% if shop.paper_size == "slip80" %}selected{% endif %}>80 mm Thermal Slip</option>
+          </select>
+        </label>
+      </div>
+      <label>
+        <span>Receipt footer note</span>
+        <input name="footer_text" value="{{ shop.footer_text }}" placeholder="Thank you, visit again">
+      </label>
+      <p id="settings-status" class="form-status" role="status" aria-live="polite"></p>
+      <button class="primary" type="submit">Save Shop Settings</button>
+    </form>
+  </section>
+
+  <section class="panel-card" aria-labelledby="change-pin-heading">
+    <div class="panel-head">
+      <h2 id="change-pin-heading">Change Shop PIN</h2>
+      <p>Enter your previous PIN, then enter and confirm your new PIN.</p>
+    </div>
+    <form id="pin-form" class="stack-form">
+      <label>
+        <span>Previous PIN</span>
+        <input
+          name="previous_pin"
+          type="password"
+          inputmode="numeric"
+          autocomplete="current-password"
+          placeholder="Enter current PIN"
+          minlength="4"
+          required
+        >
+      </label>
+      <div class="form-row">
+        <label>
+          <span>New PIN</span>
+          <input
+            name="new_pin"
+            type="password"
+            inputmode="numeric"
+            autocomplete="new-password"
+            placeholder="Minimum 4 digits"
+            minlength="4"
+            required
+          >
+        </label>
+        <label>
+          <span>Confirm New PIN</span>
+          <input
+            name="confirm_pin"
+            type="password"
+            inputmode="numeric"
+            autocomplete="new-password"
+            placeholder="Re-enter new PIN"
+            minlength="4"
+            required
+          >
+        </label>
+      </div>
+      <p id="pin-status" class="form-status" role="status" aria-live="polite"></p>
+      <button class="primary" type="submit">Update PIN</button>
+    </form>
+  </section>
+</main>
+<script src="/static/settings.js"></script>
+{% endblock %}
